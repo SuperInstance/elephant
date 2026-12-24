@@ -388,7 +388,7 @@ Two honest complications:
    anomalous "good" day inflates Σ. For v0 this is acceptable; a robust
    MCD/trimmed anchor is the documented next step.
 
-Under the anchor, `D² ~ χ²_d`, so `D` can be converted to a percentile
+Under the anchor, `D² ~ χ²_d` (approximately, since μ and Σ are estimated from few days), so `D` can be converted to a percentile
 ("how typical is this water") via the χ² CDF — the same percentile-rank
 idea used for acclimation in the v3 design.
 
