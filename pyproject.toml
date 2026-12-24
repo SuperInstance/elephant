@@ -17,7 +17,7 @@ build-backend = "setuptools.build_meta"
 include = ["elephant*"]
 
 [tool.pytest.ini_options]
-# The test suite lives in tests/ (277 tests across 25 files). Keeping
+# The test suite lives in tests/. Keeping
 # discovery explicit also keeps stray *-named scripts (e.g. scripts/*_test.py,
 # which is a research script, not a pytest module) out of the collection path.
 testpaths = ["tests"]

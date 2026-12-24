@@ -26,7 +26,22 @@ This is not the temperature of fine-tuning. It is the temperature of
 **field** read by hand-crafted **dials** (mood, panic, presence). The numeric core
 is real math — von Mises–Fisher fleet concentration (κ), OAS-shrinkage biomass
 anchors, slope-regression experiments. The dials are keyword heuristics, honestly
-labeled; "JEPA" is the aspiration, not yet an implementation (the backbone is a stub).
+labeled; "JEPA" is the aspiration: `elephant/jepa.py` is a stub. A small learned
+version lives in `elephant/learned.py`, trained to copy the keyword dials from raw
+text; on held-out rooms some dials transfer and others do not
+([`docs/dial-training-v1.md`](docs/dial-training-v1.md)).
+
+**What runs:** the `elephant` package, the quickstart, the six demos below and the
+tests. **Sketch or simulation:** the fleet and boat material runs on simulated
+data, not radar or sounder feeds. **Essay:** the Just So, the room-as-field
+framing and the v3 design. **A negative result, kept:** the held-out room eval
+failed on one of three seeds, so room identity is not shown for unseen nights
+([`CONTRAST-HELDOUT-ROOM-2026-08-19.md`](CONTRAST-HELDOUT-ROOM-2026-08-19.md)).
+
+Sources for the two estimators: von Mises–Fisher κ follows the approximation in
+[Banerjee et al. 2005](https://jmlr.org/papers/v6/banerjee05a.html); OAS shrinkage is
+[Chen et al. 2010](https://arxiv.org/abs/0907.4698). The JEPA idea is
+[I-JEPA](https://arxiv.org/abs/2301.08243), which is about images, not rooms.
 
 ## The Just So
 
@@ -149,7 +164,7 @@ names the elephant's field-edge as one zoom of the same fractal edge.
 The elephant's half of the seam is documented in
 [docs/quilt-bridge.md](docs/quilt-bridge.md).
 
-### The modules (31 `.py` files directly under `elephant/` (incl. `__init__.py`; the repo root has no `.py` files) + 10 under `elephant/dials/` = 41 total — recounted 2026-09-03, phrasing clarified 2026-09-04; the table below still lists the original 21 v0 modules, see docs/ for the newer wave additions)
+### The modules (31 `.py` files directly under `elephant/` (incl. `__init__.py`; the repo root has no `.py` files) + 10 under `elephant/dials/` = 41 total — recounted 2026-09-03, phrasing clarified 2026-09-04; the table below still lists the original 21 v0 modules, see docs/ for the newer wave additions; recounted 2026-12-24: 33 + 10 = 43)
 
 | Module | One-line engineering description |
 |--------|----------------------------------|
@@ -175,7 +190,7 @@ The elephant's half of the seam is documented in
 | `elephant/presets.py` | `RoomElephant` / `PersonalElephant` / `PRESETS` — the zeitgeist vs the personal feel, and the `attachments` that make it subjective. |
 | `elephant/mud.py` | `tint_description()` — the room's description mutated by its field (the room *acting* on everyone in it). |
 | `elephant/space.py` | The `Space` protocol + `MudSpace` / `ChatSpace` / `SensorSpace` + `AdapterRegistry` — one sense, many rooms. |
-| `elephant/jepa.py` | The optional learned backbone hook (EMA + stop-gradient + VICReg) — the path from hand-crafted to trained. |
+| `elephant/jepa.py` | A stub that describes the learned backbone (EMA + stop-gradient + VICReg). The training code is in `elephant/learned.py`. |
 
 ---
 
@@ -251,8 +266,8 @@ many dials as it has dimensions worth feeling.
 | `joke_landing` | did the joke land — the **collective** laugh or boo | `[-1 booed, +1 roared]` |
 | `panic` | stampede sense (fire in the room) | `[0 calm, 1 trampling]` |
 | `presence` | pheromone trace (who's been here) | `[0 empty, 1 thrumming]` |
-| `model_vs_code` | who's generating the room's signal: model prose vs code executing, `[-1 code, +1 model]` |
-| `vision` | the room's visual energy from camera frames (plato's 16-dim room state), `[0 dark+empty, 1 bright+alive]` |
+| `model_vs_code` | who's generating the room's signal: model prose vs code executing | `[-1 code, +1 model]` |
+| `vision` | the room's visual energy from camera frames (plato's 16-dim room state) | `[0 dark+empty, 1 bright+alive]` |
 
 > `vision` is the 9th dial — a cross-pollination from the PLATO nervous
 > system's vision layer (`plato-vision-jepa`): it reads a `SignalRoom`'s
@@ -440,8 +455,13 @@ Three doc disciplines borrowed from the quilt-verilog spike lane (marked additio
 ## Tests
 
 ```bash
-python3 -m pytest tests/ -q      # 393 tests (re-verified 2026-09-03: 393 passed in ~35s; r17 fresh-clone re-run 2026-09-04: 393 passed in ~34s)
+pip install -e '.[dev]'          # pytest and scipy; without scipy, collection fails
+python3 -m pytest tests/ -q
 ```
+
+Run on 2026-12-24 from a clean clone: **415 passed, 10 skipped** with torch
+installed (the skips want the fleet's writings on disk); **383 passed, 13 skipped**
+without torch. The counts below are the older dated ones.
 
 393 tests across 31 files (README previously said 277/25 — stale as of the wave-3/4 additions). **Coverage note (2026-08-21):** the premise-band-movers pipeline (`scripts/premise_band_movers.py` — the source of the headline A/P/D/S leg statistics) is covered by asserts inside `main()` only, not by pytest; see `tests/test_premise_band_movers.py` for the new regression tests.
 
@@ -519,7 +539,7 @@ between them:
 
 ## Roadmap
 
-- **v1 — train the dials.** Replace the hand-crafted readers with learned
+- **v1 — train the dials** (started: `elephant/learned.py`). Replace the hand-crafted readers with learned
   ones (the `jepa.py` backbone: EMA + stop-gradient + VICReg over dial
   time-series). Sharpen the naive keyword matches; the self-tuning already
   tolerates their saturation.
