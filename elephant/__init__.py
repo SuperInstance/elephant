@@ -17,11 +17,14 @@ Core pieces:
 
 from .room import Message, Room
 from .field import RoomField, acclimation_curve, charisma_pull
+from .connect import compare, read
 from .gesture import VibeTrajectory, heading_alignment
 from .relaxation import Box, Potential, dial_box, attractor, two_well_potential, relax, run_shove
 
-__version__ = "0.2.0"
+__version__ = "0.3.0"
 __all__ = [
+    "read",
+    "compare",
     "Message",
     "Room",
     "RoomField",

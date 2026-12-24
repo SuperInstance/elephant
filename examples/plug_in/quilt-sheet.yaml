@@ -1,0 +1,14 @@
+# A quilt sheet that feels a room. The api cell asks the elephant; the formulas
+# react to the answer. Works with the published @superinstance/quilt-core.
+#   elephant serve --events events.jsonl
+id: elephant-in-the-lobby
+cells:
+  - id: lobby
+    kind: api
+    endpoint: "http://127.0.0.1:4073/rooms/lobby/field"
+  - id: warm
+    kind: formula
+    expr: "lobby.warmth > 0"
+  - id: alarm
+    kind: formula
+    expr: "lobby.dials.panic >= 0.5"

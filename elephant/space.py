@@ -38,6 +38,7 @@ import numpy as np
 from .dial import DialBank
 from .dials import DEFAULT_DIALS
 from .field import RoomField, read_field
+from .messages import to_message
 from .room import Message, Room
 from .sensors import (
     FishingDayDial,
@@ -184,23 +185,8 @@ class AdapterRegistry:
 # Event coercion — native events -> Message                              #
 # ---------------------------------------------------------------------- #
 def _coerce_message(event: Any, ts: float = 0.0) -> Message:
-    """Turn a native event into a Message.
-
-    Accepts a `Message` (used as-is), a bare string (a room/ambient
-    event, authored by "[room]"), or a `(author, text[, ts])` pair.
-    """
-    if isinstance(event, Message):
-        return event
-    if isinstance(event, str):
-        return Message(author="[room]", text=event, ts=ts)
-    if isinstance(event, (tuple, list)) and len(event) >= 2:
-        author, text = event[0], event[1]
-        t = event[2] if len(event) > 2 else ts
-        return Message(author=str(author), text=str(text), ts=float(t))
-    raise TypeError(
-        f"cannot coerce {type(event).__name__!r} to a Message "
-        f"(want Message, str, or (author, text[, ts]))"
-    )
+    """Turn a native event into a Message (see :mod:`elephant.messages`)."""
+    return to_message(event, ts)
 
 
 # ---------------------------------------------------------------------- #

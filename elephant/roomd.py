@@ -30,8 +30,10 @@ from typing import Any, Dict, List, Optional
 from .dial import DialBank
 from .dials import DEFAULT_DIALS
 from .cell_ledger import CellLedgerProducer
+from .connect import compare, read
 from .field import read_field
-from .room import Message, Room
+from .messages import to_message
+from .room import Room
 from .terrain import Deadband, Terrain
 from .mud import tint_description
 
@@ -40,6 +42,7 @@ __all__ = ["RoomDaemon", "build_uscp_packet", "main"]
 DEFAULT_PORT = 4073
 WARMTH_RING_HIGH = 0.45   # |Δwarmth| that counts as a real swing
 PANIC_RING_LEVEL = 0.55   # panic reading that counts as a stampede
+MAX_BODY = 4 * 1024 * 1024  # a long conversation fits; an endless one does not
 
 
 def build_uscp_packet(ring_kind: str, severity: str, payload: Dict, now: Optional[float] = None) -> Dict:
@@ -125,12 +128,11 @@ class RoomDaemon:
 
     # -- ingest ---------------------------------------------------------#
     def ingest(self, event: Dict) -> None:
+        if not isinstance(event, dict):
+            raise TypeError(f"an event is an object, not {type(event).__name__!r}")
+        msg = to_message({"text": "", **event}, ts=time.time(), author="anon")
         room = self.ensure_room(str(event.get("room", "default")))
-        room.messages.append(Message(
-            author=str(event.get("author", "anon")),
-            text=str(event.get("text", "")),
-            ts=float(event.get("ts", time.time())),
-        ))
+        room.messages.append(msg)
         # keep rooms bounded — the elephant's windows are bounded by law
         if len(room.messages) > 512:
             del room.messages[: len(room.messages) - 512]
@@ -145,7 +147,7 @@ class RoomDaemon:
                 try:
                     self.ingest(json.loads(line))
                     n += 1
-                except json.JSONDecodeError:
+                except (TypeError, ValueError):   # one bad line is not the room
                     continue
         return n
 
@@ -321,15 +323,28 @@ class _Handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         d = self.daemon_ref
-        if self.path == "/ingest":
+        if self.path not in ("/ingest", "/read", "/compare"):
+            return self._json({"error": "not found"}, 404)
+        try:
             length = int(self.headers.get("Content-Length", 0))
-            try:
-                event = json.loads(self.rfile.read(length))
-                d.ingest(event)
-                return self._json({"ok": True, "rooms": len(d.rooms)})
-            except Exception as e:
-                return self._json({"error": str(e)}, 400)
-        return self._json({"error": "not found"}, 404)
+        except ValueError:
+            length = -1
+        if not 0 <= length <= MAX_BODY:
+            self.close_connection = True
+            return self._json({"error": f"send a Content-Length of at most {MAX_BODY} bytes"}, 413)
+        raw = self.rfile.read(length)
+        try:
+            if self.path == "/read":              # stateless: nothing is kept
+                return self._json(read(raw))
+            body = json.loads(raw)
+            if self.path == "/compare":
+                return self._json(compare(body["a"], body["b"]))
+            d.ingest(body)
+            return self._json({"ok": True, "rooms": len(d.rooms)})
+        except KeyError as e:
+            return self._json({"error": f"missing {e}"}, 400)
+        except Exception as e:
+            return self._json({"error": str(e)}, 400)
 
 
 def serve(daemon: RoomDaemon, port: int = DEFAULT_PORT) -> None:

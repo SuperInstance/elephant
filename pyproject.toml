@@ -1,11 +1,21 @@
 [project]
-name = "elephant"
-version = "0.1.0"
+name = "superinstance-elephant"  # `elephant` on PyPI is a neuroscience library
+version = "0.3.0"
 description = "The inter-model temperature. A bank of JEPA dials perceiving a room's vibes — mood, volume, earnestness, cynicism, joke-landing, panic — as a field that shapes every agent in it."
+readme = "README.md"
+license = {text = "MIT"}
 requires-python = ">=3.10"
 dependencies = ["numpy"]
 
+[project.urls]
+Homepage = "https://github.com/SuperInstance/elephant"
+Issues = "https://github.com/SuperInstance/elephant/issues"
+
+[project.scripts]
+elephant = "elephant.cli:main"
+
 [project.optional-dependencies]
+mcp = ["mcp>=2.4,<3"]
 learned = ["torch"]
 dev = ["pytest", "scipy"]
 

@@ -27,6 +27,6 @@ jobs:
           # test_contrast.py run instead of skip; scipy comes via .[dev]
           # (contrast.vmf_fit_generic uses scipy Bessel ratios).
           pip install torch --index-url https://download.pytorch.org/whl/cpu
-          pip install .[dev]
+          pip install .[dev,mcp]
       - name: Run tests
         run: python -m pytest -q
