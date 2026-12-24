@@ -187,3 +187,36 @@ def test_roomd_pushes_every_field_read_to_the_relay():
     assert second[1] == first[2] and third[1] == second[2]
     # the wire payload is the pure reading — no local-ledger hash inside
     assert "ledger" not in second[2] and "warmth" in second[2]
+
+
+def test_token_is_sent_and_a_refusal_is_reported(monkeypatch):
+    shown = []
+
+    class Guarded(_RelayDouble):
+        def do_POST(self):
+            self.rfile.read(int(self.headers["Content-Length"]))
+            shown.append(self.headers.get("Authorization"))
+            ok = shown[-1] == "Bearer s3cret"
+            self._respond(201 if ok else 401,
+                          {"chain_head": "aa" * 32} if ok else {"error": "needs a token"})
+
+    httpd = HTTPServer(("127.0.0.1", 0), Guarded)
+    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    url = f"http://127.0.0.1:{httpd.server_address[1]}"
+    item = {"cell": "c", "before": None, "after": READING, "ts": 1.0}
+    try:
+        monkeypatch.delenv("ELEPHANT_RELAY_TOKEN", raising=False)
+        bare = CrabTrapRelay(url)
+        bare._post(item, retry=True)
+        assert shown == [None] and bare.sent == 0
+        assert bare.last_error == "relay 401: needs a token"
+
+        monkeypatch.setenv("ELEPHANT_RELAY_TOKEN", "s3cret")
+        relay = CrabTrapRelay(url)
+        relay._post(item, retry=True)
+        assert shown[-1] == "Bearer s3cret" and relay.sent == 1
+        assert relay.status()["token"] is True
+        assert "s3cret" not in json.dumps(relay.status())
+    finally:
+        httpd.shutdown()
+        httpd.server_close()

@@ -367,7 +367,8 @@ def main(argv: Optional[List[str]] = None) -> int:
     ap.add_argument("--relay", default="",
                     help="crab-traps edge-ledger base URL (e.g. http://127.0.0.1:8787) — "
                          "pushes every sealed field read to the shared D1 ledger "
-                         "(empty string disables; GET /relay shows limb status)")
+                         "(empty string disables; GET /relay shows limb status; set "
+                         "ELEPHANT_RELAY_TOKEN if the relay needs one)")
     args = ap.parse_args(argv)
 
     relay = None
