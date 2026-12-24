@@ -43,6 +43,26 @@ Sources for the two estimators: von Mises–Fisher κ follows the approximation 
 [Chen et al. 2010](https://arxiv.org/abs/0907.4698). The JEPA idea is
 [I-JEPA](https://arxiv.org/abs/2301.08243), which is about images, not rooms.
 
+## Plug it in
+
+Bring a conversation in the shape you already have (a transcript, model API
+messages, Slack, Discord, Telegram, your own dicts) and get one JSON reading back.
+
+```python
+import elephant
+elephant.read("anna: this is great, thanks!\nben: cheers, love it")["warmth"]   # 0.1822
+```
+
+```bash
+elephant read chat.txt        # any shell, any language
+elephant serve                # HTTP on this machine; a quilt api cell can read it
+elephant mcp                  # tools for an AI client
+```
+
+Install it with `pip install "superinstance-elephant @ git+https://github.com/SuperInstance/elephant"`.
+Plain `pip install elephant` is a different project. Everything else, including
+what a reading is and is not good for, is in **[docs/PLUG-IN.md](docs/PLUG-IN.md)**.
+
 ## The Just So
 
 Before it was a sense, it was a story. Five trades, one joint, and the
@@ -164,11 +184,12 @@ names the elephant's field-edge as one zoom of the same fractal edge.
 The elephant's half of the seam is documented in
 [docs/quilt-bridge.md](docs/quilt-bridge.md).
 
-### The modules (31 `.py` files directly under `elephant/` (incl. `__init__.py`; the repo root has no `.py` files) + 10 under `elephant/dials/` = 41 total — recounted 2026-09-03, phrasing clarified 2026-09-04; the table below still lists the original 21 v0 modules, see docs/ for the newer wave additions; recounted 2026-12-24: 33 + 10 = 43)
+### The modules (31 `.py` files directly under `elephant/` (incl. `__init__.py`; the repo root has no `.py` files) + 10 under `elephant/dials/` = 41 total — recounted 2026-09-03, phrasing clarified 2026-09-04; the table below still lists the original 21 v0 modules, see docs/ for the newer wave additions; recounted 2026-12-24: 38 + 10 = 48)
 
 | Module | One-line engineering description |
 |--------|----------------------------------|
 | `elephant/__init__.py` | Package entry — re-exports `Message`, `Room`, `RoomField`, `acclimation_curve`, `charisma_pull`. |
+| `elephant/connect.py` | `read()` / `compare()` — the front door; `messages.py`, `cli.py` and `mcp_server.py` are its hinges ([docs/PLUG-IN.md](docs/PLUG-IN.md)). |
 | `elephant/room.py` | `Room` / `Message` — rooms as message streams with **gravity**, **reverberation**, **ripple**, and windowed **density** (the room's pulse). |
 | `elephant/dial.py` | `Dial` (abstract JEPA sense) + `DialBank` (the perceiving ensemble, one scalar per dimension). |
 | `elephant/field.py` | `RoomField` — the temperature vector: `warmth()`, `concentration()` (κ), `distance()`, `sauna_plunge_gap()`, plus `acclimation_curve()` and `charisma_pull()`. |
