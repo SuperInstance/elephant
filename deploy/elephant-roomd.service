@@ -13,6 +13,9 @@ Environment=PYTHONPATH=/home/eileen/projects/elephant
 # Override in ~/.config/elephant-roomd.env (ROOMD_RELAY=... to retarget,
 # e.g. http://127.0.0.1:8787 for a local wrangler dev relay).
 Environment=ROOMD_RELAY=https://crab-trap-funnel.casey-digennaro.workers.dev
+# The override file the note above speaks of. Also the place for
+# ELEPHANT_RELAY_TOKEN, if the relay asks for one (chmod 600).
+EnvironmentFile=-%h/.config/elephant-roomd.env
 ExecStart=/usr/bin/python3 -m elephant.roomd --map /home/eileen/projects/fleet-rooms/demo/map.json --port 4073 --inbox /home/eileen/.hermes/cns_inbox --field-log /home/eileen/projects/elephant/data/roomd-field-log.jsonl --relay ${ROOMD_RELAY}
 Restart=always
 RestartSec=3

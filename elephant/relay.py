@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import json
 import logging
+import os
 import queue
 import threading
 import urllib.error
@@ -85,8 +86,11 @@ class CrabTrapRelay:
     response (or a restarted ledger) heals instead of wedging.
     """
 
-    def __init__(self, base_url: str, timeout: float = RELAY_TIMEOUT_S) -> None:
+    def __init__(self, base_url: str, timeout: float = RELAY_TIMEOUT_S,
+                 token: Optional[str] = None) -> None:
         self.base_url = base_url.rstrip("/")
+        # From the environment, never the command line: `ps` shows arguments.
+        self._token = token or os.environ.get("ELEPHANT_RELAY_TOKEN") or None
         self.timeout = timeout
         self._heads: Dict[str, str] = {}          # cell -> relay chain_head
         self._queue: "queue.Queue[Optional[Dict[str, Any]]]" = queue.Queue(maxsize=MAX_QUEUE)
@@ -148,6 +152,7 @@ class CrabTrapRelay:
                 # urllib's default UA is edge-banned (CF error 1010) — the
                 # limb identifies itself instead.
                 "User-Agent": f"{ELEPHANT_CALLER}/0.1 (cell-ledger limb)",
+                **({"Authorization": f"Bearer {self._token}"} if self._token else {}),
             },
             method="POST",
         )
@@ -172,7 +177,7 @@ class CrabTrapRelay:
             if e.code == 409 and body.get("error") == "duplicate edge":
                 self.last_error = None           # already there — fine
                 return
-            self.last_error = f"relay 409: {body.get('error') or e}"
+            self.last_error = f"relay {e.code}: {body.get('error') or e}"
             log.debug("relay rejected edge for %s: %s", cell, self.last_error)
         except Exception as e:                    # network down, timeout…
             self.last_error = f"relay unreachable: {e}"
@@ -182,6 +187,7 @@ class CrabTrapRelay:
     def status(self) -> Dict[str, Any]:
         return {
             "relay": self.base_url,
+            "token": self._token is not None,        # whether, never what
             "sent": self.sent,
             "queued": self._queue.qsize(),
             "dropped": self.dropped,
